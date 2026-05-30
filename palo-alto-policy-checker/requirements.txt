@@ -1,0 +1,4 @@
+# Aucune dépendance externe requise — stdlib Python 3.8+ uniquement.
+# Optionnel : pour les tests avec coverage
+# pytest>=7.0
+# pytest-cov>=4.0

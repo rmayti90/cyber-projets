@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Exemple de configuration PAN-OS pour les tests.
+  Contient intentionnellement des problèmes de qualité courants.
+-->
+<config version="10.2.0">
+  <devices>
+    <entry name="localhost.localdomain">
+      <vsys>
+        <entry name="vsys1">
+          <zone>
+            <entry name="trust">
+              <network>
+                <layer3/>
+              </network>
+            </entry>
+            <entry name="untrust">
+              <network>
+                <layer3/>
+              </network>
+              <log-setting>syslog-forwarding</log-setting>
+            </entry>
+            <entry name="dmz">
+              <network>
+                <layer3/>
+              </network>
+              <log-setting>syslog-forwarding</log-setting>
+            </entry>
+          </zone>
+
+          <rulebase>
+            <security>
+              <rules>
+
+                <!-- BONNE RÈGLE : conforme BPA -->
+                <entry name="Allow-HTTPS-Corp">
+                  <from><member>trust</member></from>
+                  <to><member>untrust</member></to>
+                  <source><member>10.0.1.0/24</member></source>
+                  <destination><member>any</member></destination>
+                  <application>
+                    <member>ssl</member>
+                    <member>web-browsing</member>
+                  </application>
+                  <service><member>application-default</member></service>
+                  <action>allow</action>
+                  <log-start>no</log-start>
+                  <log-end>yes</log-end>
+                  <log-setting>panorama-forwarding</log-setting>
+                  <description>Navigation HTTPS pour les postes du LAN — Ticket CHG-2024-001</description>
+                  <tag><member>dept-it</member><member>internet-access</member></tag>
+                  <profile-setting>
+                    <group><member>strict-security</member></group>
+                  </profile-setting>
+                </entry>
+
+                <!-- PROBLÈME SR-001, SR-002, SR-003, SP-001 : any partout, sans profil -->
+                <entry name="Allow-Any-Any">
+                  <from><member>trust</member></from>
+                  <to><member>untrust</member></to>
+                  <source><member>any</member></source>
+                  <destination><member>any</member></destination>
+                  <application><member>any</member></application>
+                  <service><member>any</member></service>
+                  <action>allow</action>
+                  <log-start>no</log-start>
+                  <log-end>yes</log-end>
+                  <description></description>
+                </entry>
+
+                <!-- PROBLÈME SR-014 : application à haut risque (BitTorrent) -->
+                <entry name="Allow-BitTorrent">
+                  <from><member>trust</member></from>
+                  <to><member>untrust</member></to>
+                  <source><member>10.0.5.0/24</member></source>
+                  <destination><member>any</member></destination>
+                  <application><member>bittorrent</member></application>
+                  <service><member>application-default</member></service>
+                  <action>allow</action>
+                  <log-end>yes</log-end>
+                  <description>Lab test — à désactiver</description>
+                  <tag><member>temp</member></tag>
+                </entry>
+
+                <!-- PROBLÈME SR-006 : règle désactivée -->
+                <entry name="Old-Rule-Disabled">
+                  <from><member>trust</member></from>
+                  <to><member>dmz</member></to>
+                  <source><member>10.0.0.0/8</member></source>
+                  <destination><member>192.168.100.0/24</member></destination>
+                  <application><member>ftp</member></application>
+                  <service><member>application-default</member></service>
+                  <action>allow</action>
+                  <disabled>yes</disabled>
+                  <log-end>yes</log-end>
+                  <description>FTP legacy — désactivé en attente de suppression</description>
+                </entry>
+
+                <!-- PROBLÈME SR-012 : log-end désactivé -->
+                <entry name="Monitoring-SSH">
+                  <from><member>trust</member></from>
+                  <to><member>dmz</member></to>
+                  <source><member>10.0.1.10</member></source>
+                  <destination><member>192.168.100.10</member></destination>
+                  <application><member>ssh</member></application>
+                  <service><member>application-default</member></service>
+                  <action>allow</action>
+                  <log-start>no</log-start>
+                  <log-end>no</log-end>
+                  <description>Accès SSH monitoring vers DMZ</description>
+                  <tag><member>ops</member></tag>
+                  <profile-setting>
+                    <profiles>
+                      <spyware><member>strict</member></spyware>
+                      <vulnerability><member>strict</member></vulnerability>
+                    </profiles>
+                  </profile-setting>
+                </entry>
+
+                <!-- PROBLÈME SR-004 : service any avec app spécifique -->
+                <entry name="DNS-Internal">
+                  <from><member>trust</member></from>
+                  <to><member>dmz</member></to>
+                  <source><member>10.0.0.0/8</member></source>
+                  <destination><member>192.168.100.53</member></destination>
+                  <application><member>dns</member></application>
+                  <service><member>any</member></service>
+                  <action>allow</action>
+                  <log-end>yes</log-end>
+                  <description>Résolution DNS interne vers DMZ</description>
+                  <tag><member>infra</member></tag>
+                  <profile-setting>
+                    <group><member>default</member></group>
+                  </profile-setting>
+                </entry>
+
+                <!-- PROBLÈME SR-005 : zone any -->
+                <entry name="Permissive-Zone-Any">
+                  <from><member>any</member></from>
+                  <to><member>trust</member></to>
+                  <source><member>10.0.0.0/8</member></source>
+                  <destination><member>10.0.1.100</member></destination>
+                  <application><member>icmp</member></application>
+                  <service><member>application-default</member></service>
+                  <action>allow</action>
+                  <log-end>yes</log-end>
+                  <description>ICMP depuis toutes les zones — à affiner</description>
+                  <tag><member>temp</member></tag>
+                </entry>
+
+                <!-- BONNE RÈGLE deny explicite (mais non en last position ici) -->
+                <entry name="Block-Telnet">
+                  <from><member>trust</member></from>
+                  <to><member>untrust</member></to>
+                  <source><member>any</member></source>
+                  <destination><member>any</member></destination>
+                  <application><member>telnet</member></application>
+                  <service><member>application-default</member></service>
+                  <action>deny</action>
+                  <log-end>yes</log-end>
+                  <description>Bloquer Telnet — protocole non chiffré</description>
+                  <tag><member>security-baseline</member></tag>
+                </entry>
+
+                <!-- PROBLÈME SR-011 : pas de cleanup deny-all en fin de rulebase -->
+                <entry name="Allow-Internal-Apps">
+                  <from><member>trust</member></from>
+                  <to><member>dmz</member></to>
+                  <source><member>10.0.1.0/24</member></source>
+                  <destination><member>192.168.100.0/24</member></destination>
+                  <application>
+                    <member>smtp</member>
+                    <member>imap</member>
+                  </application>
+                  <service><member>application-default</member></service>
+                  <action>allow</action>
+                  <log-end>yes</log-end>
+                  <description>Messagerie interne</description>
+                  <tag><member>messaging</member></tag>
+                  <profile-setting>
+                    <group><member>strict-security</member></group>
+                  </profile-setting>
+                </entry>
+
+              </rules>
+            </security>
+          </rulebase>
+
+        </entry>
+      </vsys>
+    </entry>
+  </devices>
+</config>
